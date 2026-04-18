@@ -32,7 +32,7 @@ import { searchCodebase, formatSearchResults } from '../services/smart-file-read
 import { parseFile, formatFoldedView, unfoldSymbol } from '../services/smart-file-read/parser.js';
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Resolve the path to worker-service.cjs, which lives alongside mcp-server.cjs
@@ -396,6 +396,10 @@ NEVER fetch full details without filtering first. 10x token savings.`,
     },
     handler: async (args: any) => {
       const filePath = resolve(args.file_path);
+      const cwd = resolve(process.cwd());
+      if (!filePath.startsWith(cwd + sep) && filePath !== cwd) {
+        throw new Error(`Path traversal blocked: ${filePath} is outside project directory`);
+      }
       const content = await readFile(filePath, 'utf-8');
       const unfolded = unfoldSymbol(content, filePath, args.symbol_name);
       if (unfolded) {
@@ -437,6 +441,10 @@ NEVER fetch full details without filtering first. 10x token savings.`,
     },
     handler: async (args: any) => {
       const filePath = resolve(args.file_path);
+      const cwd = resolve(process.cwd());
+      if (!filePath.startsWith(cwd + sep) && filePath !== cwd) {
+        throw new Error(`Path traversal blocked: ${filePath} is outside project directory`);
+      }
       const content = await readFile(filePath, 'utf-8');
       const parsed = parseFile(content, filePath);
       if (parsed.symbols.length > 0) {
